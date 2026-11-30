@@ -170,6 +170,17 @@ hr{border:none; border-top:1px solid var(--border); margin:14px 0;}
 .block-bullets{list-style:disc; margin:4px 0 4px 20px; padding:0;}
 .block-bullets li{margin-bottom:4px;}
 .block-sublist{list-style:none; margin:2px 0; padding:0; text-indent:-14px; padding-left:14px;}
+/* Version 1.14.0: Cloud-Anzeige */
+#topbar button.cloud-ind{font-size:1rem; padding:3px 9px; line-height:1.2;}
+#topbar button.cloud-ind.ok{background:#2e8f5a; border-color:#7fcf9f;}
+#topbar button.cloud-ind.warn{background:#d9822b; border-color:#f3b77a;}
+#topbar button.cloud-ind.off{background:rgba(255,255,255,.14); opacity:.7;}
+#topbar button.cloud-ind.busy{animation:cloudblink 1s infinite;}
+@keyframes cloudblink{50%{opacity:.4;}}
+#cloudbar{display:none; position:sticky; top:var(--split-top, 92px); z-index:18; background:#1f6fb2; color:#fff; text-align:center; padding:7px 10px; font-size:.86rem; cursor:pointer;}
+.cloud-status{margin-top:8px; padding:7px 10px; border-radius:7px; font-size:.85rem; background:#fff3da; color:#7a4f00; border:1px solid #e9cf95;}
+.cloud-status.ok{background:#e7f5ec; color:#1e6b40; border-color:#a8dbb9;}
+dialog.pick-dlg{border:none; border-radius:12px; padding:0; box-shadow:0 10px 40px rgba(0,0,0,.35);}
 /* Version 1.11.0: Listen mit eigenem Marker (Punkt, Strich oder Nummer) */
 .block-list{list-style:none; margin:3px 0 3px 0; padding:0;}
 .block-list li{display:flex; gap:6px; margin-bottom:3px; white-space:pre-wrap;}
@@ -228,10 +239,12 @@ table.plain th, table.plain td{border:1px solid var(--border); padding:4px 6px; 
 <div id="topbar">
   <div class="brand">📋 meetingdb</div>
   <span class="pill" id="teamPill" onclick="SV.actions.logoutTeam()" title="Team wechseln / abmelden" style="cursor:pointer;">kein Team</span>
+  <button id="cloudInd" class="cloud-ind" style="display:none;" onclick="SV.actions.cloudIndicator()">☁︎</button>
   <button id="langBtn" class="secondary" onclick="SV.i18n.toggle()" title="Sprache wechseln / switch language">EN</button>
   <button id="helpBtn" onclick="SV.ui.openHelp()">?</button>
 </div>
 <nav id="tabs"></nav>
+<div id="cloudbar" onclick="SV.cloud.applyPending()"></div>
 <div id="app"></div>
 
 <dialog id="helpdlg">
@@ -247,7 +260,7 @@ table.plain th, table.plain td{border:1px solid var(--border); padding:4px 6px; 
 <script>
 "use strict";
 const SV = {};
-SV.VERSION = "1.13.0";
+SV.VERSION = "1.14.0";
 if(window.pdfjsLib){ window.pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.js"; }
 
 /* ===================== Sprache / Übersetzung (i18n) =====================
@@ -604,6 +617,10 @@ SV.i18n = {
         <p>Über jedem größeren Textfeld steht eine kleine Leiste: <b>F</b> (fett), <i>K</i> (kursiv), • Liste, 1. Liste sowie ⇤/⇥ zum Aus-/Einrücken (tiefere Listenebene). Im Textfeld selbst erscheinen die Markierungen als <code>**fett**</code> und <code>*kursiv*</code>, Listen als „- “ bzw. „1. “ – im abgeschlossenen Protokoll und im PDF wird alles formatiert dargestellt. Mit dem Häkchen „Formatierung beim Schreiben direkt anzeigen“ (in der Sitzung bzw. Agenda, gilt pro Gerät) sieht man fett, kursiv und Listen schon beim Tippen; eingefügter Text wird dabei immer ohne fremde Formatierung übernommen. In einer Liste setzt Enter automatisch den nächsten Punkt, Enter auf einem leeren Punkt beendet die Liste, Tab/Umschalt+Tab ändern die Ebene.</p>
         <h3>Nicht gespeicherte Eingaben</h3>
         <p>Was du in ein Feld tippst, bleibt erhalten, auch wenn du zwischendurch etwas anderes speicherst oder einen anderen TOP öffnest. Solche Felder sind orange markiert („Noch nicht gespeichert“), bis du sie speicherst. Erst beim Schließen oder Neuladen der App gehen sie verloren – vorher fragt der Browser nach.</p>
+        <h3>Mehrere Geräte (Cloud)</h3>
+        <p>Unter <b>Datensicherung → Cloud-Datenbank</b> lässt sich Dropbox (empfohlen), OneDrive oder Google Drive verbinden. Alle verbundenen Geräte sehen dann dieselben Teams, Agenden und Protokolle und gleichen sich automatisch ab (wenige Sekunden nach jeder Änderung, beim Öffnen und alle 15 Sekunden). ☁︎ oben: grün = abgeglichen, blinkt = läuft, orange = Anmeldung nötig oder Fehler; antippen = sofort abgleichen. Teams mit Passwort bleiben auch in der Cloud verschlüsselt. Bearbeiten zwei Geräte gleichzeitig dieselbe Sitzung, gilt die zuletzt gespeicherte Fassung.</p>
+        <p><b>Einrichtung Dropbox (einmalig):</b> dropbox.com/developers/apps → Create app → Scoped access → App folder → Name (z. B. „meetingdb app-laden“). Reiter Permissions: files.metadata.read, files.content.read, files.content.write anhaken → Submit. Reiter Settings: unter „Redirect URIs“ <code>https://app-laden.github.io/meetingdb/</code> eintragen → Add. „App key“ kopieren und in meetingdb eintragen → Verbinden. Das auf jedem Gerät einmal (gleicher App key). OneDrive/Google Drive: wie in der App „VB Training“ beschrieben, mit obiger Weiterleitungs-Adresse.</p>
+        <p>Klappt die Anmeldung auf einem Gerät nicht (z. B. altes iPad), auf einem verbundenen Gerät „Verbindung an anderes Gerät weitergeben …“ wählen und den Code dort unter „Code einfügen …“ verwenden.</p>
         <h3>Abschließen &amp; wieder öffnen</h3>
         <p>Vor dem Abschließen lässt sich das Protokoll unten in der Sitzung als PDF-Vorschau erzeugen (öffentliche oder vollständige Fassung, als „Entwurf“ gekennzeichnet) – z. B. zur Abstimmung. "Sitzung abschließen" sperrt das Protokoll gegen versehentliches Bearbeiten. Für nachträgliche Korrekturen lässt es sich über "Protokoll wieder öffnen" erneut bearbeitbar machen.</p>
         <h3>Beschlussliste &amp; Aufgaben</h3>
@@ -935,6 +952,10 @@ SV.i18n = {
         <p>Above each larger text field there is a small bar: <b>B</b> (bold), <i>I</i> (italic), • List, 1. List and ⇤/⇥ to outdent/indent (deeper list level). In the field itself the marks appear as <code>**bold**</code> and <code>*italic*</code>, lists as "- " or "1. " – the completed minutes and the PDF show everything formatted. With the checkbox "Show formatting directly while typing" (in the meeting or agenda, per device) bold, italic and lists are visible while typing; pasted text is always inserted without foreign formatting. Inside a list, Enter starts the next item, Enter on an empty item ends the list, Tab/Shift+Tab change the level.</p>
         <h3>Unsaved input</h3>
         <p>Whatever you type into a field is kept, even if you save something else in between or open another agenda item. Such fields are marked orange ("Not saved yet") until you save them. They are only lost when closing or reloading the app – the browser asks first.</p>
+        <h3>Several devices (cloud)</h3>
+        <p>Under <b>Backup → Cloud database</b> you can connect Dropbox (recommended), OneDrive or Google Drive. All connected devices then see the same teams, agendas and minutes and sync automatically (a few seconds after each change, on opening and every 15 seconds). ☁︎ at the top: green = synced, blinking = syncing, orange = sign-in needed or error; tap = sync now. Password-protected teams stay encrypted in the cloud as well. If two devices edit the same meeting at the same time, the last saved version wins.</p>
+        <p><b>Dropbox setup (once):</b> dropbox.com/developers/apps → Create app → Scoped access → App folder → name (e.g. "meetingdb app-laden"). Permissions tab: tick files.metadata.read, files.content.read, files.content.write → Submit. Settings tab: add <code>https://app-laden.github.io/meetingdb/</code> under "Redirect URIs" → Add. Copy the "App key" into meetingdb → Connect. Do this once on each device (same app key).</p>
+        <p>If sign-in does not work on a device (e.g. old iPad), choose "Pass connection to another device …" on a connected device and use the code there via "Paste code …".</p>
         <h3>Completing &amp; reopening</h3>
         <p>Before completing, the minutes can be previewed as PDF at the bottom of the meeting (public or complete version, marked as "draft") – e.g. for review. "Complete meeting" locks the minutes against accidental editing. For later corrections, "Reopen minutes" makes it editable again.</p>
         <h3>Resolutions &amp; Tasks</h3>
@@ -1139,6 +1160,90 @@ SV.idb = {
   },
 };
 
+/* ===================== Zusammenfuehren bei gleichzeitiger Bearbeitung (Version 1.14.0) =====================
+   Damit zwei Geraete gleichzeitig an derselben Sitzung arbeiten koennen (z.B.
+   Uhr laeuft auf dem iPad, Protokoll wird am MacBook geschrieben), bekommt
+   jedes Objekt mit Id (Sitzung/Agenda, TOP, Textblock, Antrag, Aufgabe,
+   Anhang, Kommentar) beim Speichern Zeitstempel je geaendertem Feld (_t).
+   Beim Abgleich werden beide Fassungen Feld fuer Feld zusammengefuehrt: je
+   Feld gewinnt die juengere Aenderung; TOPs/Textbloecke/... beider Seiten
+   bleiben erhalten (Geloeschtes wandert mit seinem Zeitstempel in den
+   Papierkorb). */
+SV.merge = {
+  FAMILIES: ["items", "blocks", "antraege", "aufgaben", "anhaenge", "kommentare"],
+  SKIP: { id:1, _t:1, updatedAt:1 },
+  isArrKey(k){ return SV.merge.FAMILIES.includes(k) || (k.startsWith("geloeschte_") && SV.merge.FAMILIES.includes(k.slice(11))); },
+  _collect(obj, map){
+    if(!obj || typeof obj !== "object") return;
+    if(obj.id) map[obj.id] = obj;
+    Object.keys(obj).forEach(k=>{ if(SV.merge.isArrKey(k) && Array.isArray(obj[k])) obj[k].forEach(c=>SV.merge._collect(c, map)); });
+  },
+  // Zeitstempel fuer alle geaenderten Felder setzen (prev = gespeicherte Fassung)
+  stamp(prev, next, now){
+    const pm = {}; SV.merge._collect(prev, pm);
+    const walk = (o)=>{
+      if(!o || typeof o !== "object") return;
+      if(o.id){
+        const p = pm[o.id];
+        const t = Object.assign({}, (p && p._t) || {}, o._t || {});
+        const keys = new Set(Object.keys(o).concat(p ? Object.keys(p) : []));
+        keys.forEach(k=>{
+          if(SV.merge.SKIP[k] || SV.merge.isArrKey(k)) return;
+          if(!p || JSON.stringify(p[k]) !== JSON.stringify(o[k])) t[k] = now;
+        });
+        o._t = t;
+      }
+      Object.keys(o).forEach(k=>{ if(SV.merge.isArrKey(k) && Array.isArray(o[k])) o[k].forEach(walk); });
+    };
+    walk(next);
+  },
+  maxStamp(o){ let m = ""; Object.values((o && o._t) || {}).forEach(v=>{ if(v > m) m = v; }); return m; },
+  obj(l, r){
+    const out = { id: l.id || r.id };
+    const tl = l._t || {}, tr = r._t || {}, t = {};
+    const keys = new Set(Object.keys(l).concat(Object.keys(r)));
+    keys.forEach(k=>{
+      if(k === "id" || k === "_t" || SV.merge.isArrKey(k)) return;
+      if(k === "updatedAt"){ out.updatedAt = (l.updatedAt||"") > (r.updatedAt||"") ? l.updatedAt : r.updatedAt; return; }
+      const a = tl[k] || "", b = tr[k] || "";
+      const src = b > a ? r : l;
+      if(k in src) out[k] = src[k];
+      const st = a > b ? a : b; if(st) t[k] = st;
+    });
+    out._t = t;
+    SV.merge.FAMILIES.forEach(f=>{
+      const lists = [f, "geloeschte_" + f];
+      if(!lists.some(n=>Array.isArray(l[n]) || Array.isArray(r[n]))) return;
+      const where = {}, lo = {}, ro = {};
+      lists.forEach(n=>{ (l[n]||[]).forEach(c=>{ lo[c.id] = c; where[c.id] = { l:n }; }); });
+      lists.forEach(n=>{ (r[n]||[]).forEach(c=>{ ro[c.id] = c; where[c.id] = Object.assign(where[c.id] || {}, { r:n }); }); });
+      const target = {}, merged = {};
+      Object.keys(where).forEach(id=>{
+        const w = where[id];
+        if(lo[id] && ro[id]){
+          target[id] = SV.merge.maxStamp(ro[id]) > SV.merge.maxStamp(lo[id]) ? w.r : w.l;
+          merged[id] = SV.merge.obj(lo[id], ro[id]);
+        } else if(lo[id]){ target[id] = w.l; merged[id] = lo[id]; }
+        else { target[id] = w.r; merged[id] = ro[id]; }
+      });
+      lists.forEach(n=>{
+        if(!Array.isArray(l[n]) && !Array.isArray(r[n])) return;
+        const order = (l[n]||[]).map(c=>c.id).filter(id=>target[id] === n);
+        const rIds = (r[n]||[]).map(c=>c.id);
+        rIds.forEach((id, i)=>{
+          if(target[id] !== n || order.includes(id)) return;
+          let pos = 0;
+          for(let j=i-1;j>=0;j--){ const k = order.indexOf(rIds[j]); if(k >= 0){ pos = k+1; break; } }
+          order.splice(pos, 0, id);
+        });
+        Object.keys(target).forEach(id=>{ if(target[id] === n && !order.includes(id)) order.push(id); });
+        out[n] = order.map(id=>merged[id]);
+      });
+    });
+    return out;
+  },
+};
+
 /* ===================== Speicherschicht SV.store =====================
    Abstraktionsschicht: die gesamte UI/Fachlogik ruft NUR diese Funktionen
    auf, nie IndexedDB direkt. Ein spaeterer Wechsel auf einen gemeinsamen
@@ -1222,9 +1327,16 @@ SV.store = {
   },
 
   async _saveRecord(storeName, teamId, dataObj){
-    dataObj.updatedAt = SV.util.nowIso();
+    const now = SV.util.nowIso();
     const key = SV.store._keyFor(teamId);
     if(key === undefined) throw new Error("TEAM_LOCKED");
+    // Version 1.14.0: Feld-Zeitstempel fuer das Zusammenfuehren (SV.merge)
+    try{
+      const prevRec = await SV.idb.get(storeName, dataObj.id);
+      const prev = (prevRec && prevRec.teamId === teamId) ? await SV.store._decryptRecord(storeName, prevRec) : null;
+      SV.merge.stamp(prev, dataObj, now);
+    }catch(e){ SV.merge.stamp(null, dataObj, now); }
+    dataObj.updatedAt = now;
     const rec = { id: dataObj.id, teamId, updatedAt: dataObj.updatedAt };
     if(key){ rec.enc = await SV.crypto2.encryptJSON(key, dataObj); }
     else { rec.plain = dataObj; }
@@ -1251,6 +1363,16 @@ SV.store = {
     const out = [];
     for(const r of recs) out.push(await SV.store._decryptRecord("meetings", r));
     return out;
+  },
+  // Version 1.14.0: zusammengefuehrte Fassung (Cloud-Abgleich) speichern, ohne
+  // erneut Zeitstempel zu setzen; liefert den gespeicherten Rohdatensatz.
+  async _writeMerged(storeName, teamId, dataObj){
+    const key = SV.store._keyFor(teamId);
+    const rec = { id: dataObj.id, teamId, updatedAt: dataObj.updatedAt };
+    if(key){ rec.enc = await SV.crypto2.encryptJSON(key, dataObj); }
+    else { rec.plain = dataObj; }
+    await SV.idb._put(storeName, rec);
+    return rec;
   },
   async getMeeting(teamId, id){
     const r = await SV.idb.get("meetings", id);
@@ -2578,7 +2700,7 @@ SV.settings = {
 
 SV.ui = {
   toastEl: null,
-  toast(msg){
+  toast(msg, ms){
     let el = SV.ui.toastEl;
     if(!el){
       el = document.createElement("div");
@@ -2589,7 +2711,7 @@ SV.ui = {
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(SV.ui._toastTimer);
-    SV.ui._toastTimer = setTimeout(()=>{ el.style.display = "none"; }, 3200);
+    SV.ui._toastTimer = setTimeout(()=>{ el.style.display = "none"; }, ms || 3200);
   },
   async confirm(msg){ return window.confirm(msg); },
   async prompt(msg, def){ return window.prompt(msg, def||""); },
@@ -2625,10 +2747,60 @@ SV.ui = {
   },
 };
 
+/* Version 1.14.0: Beim Neuzeichnen derselben Seite (z.B. nach "Speichern")
+   bleiben aufgeklappte Abschnitte offen/zu und die Scrollposition erhalten -
+   vorher klappten z.B. "Weitere Textfelder" nach dem Speichern zu und das
+   gerade bearbeitete Feld rutschte nach oben. Abschnitte werden ueber das
+   naechste Element mit Id plus den Titel (ohne Anzahl) wiedererkannt. */
+SV.viewState = {
+  last: null,
+  key(d, seen){
+    const app = SV.util.byId("app");
+    let host = d.parentElement && d.parentElement.closest("[id]");
+    if(host === app) host = null;
+    const sum = d.querySelector(":scope > summary");
+    const txt = sum ? sum.textContent.replace(/\(\d+\)/g, "").replace(/\d+/g, "#").replace(/\s+/g, " ").trim() : "";
+    let k = (host ? host.id : "") + "|" + txt;
+    seen[k] = (seen[k] || 0) + 1;
+    return k + "|" + seen[k];
+  },
+  capture(){
+    const app = SV.util.byId("app");
+    if(!app || !app.firstChild) return null;
+    const open = {}, seen = {};
+    SV.util.qsa("details", app).forEach(d=>{ if(!d.classList.contains("new-entry-toggle")) open[SV.viewState.key(d, seen)] = d.open; });
+    const left = SV.util.qs(".split-left", app), right = SV.util.qs(".split-right", app);
+    return { hash: location.hash, y: window.scrollY, open, left: left ? left.scrollTop : 0, right: right ? right.scrollTop : 0 };
+  },
+  meetingOf(h){ const m = /^#\/meetings\/([^/]+)/.exec(h||""); return m ? m[1] : null; },
+  restoreOpen(v){
+    if(!v || v.hash !== location.hash) return;
+    const app = SV.util.byId("app"), seen = {};
+    SV.util.qsa("details", app).forEach(d=>{
+      if(d.classList.contains("new-entry-toggle")) return;
+      const k = SV.viewState.key(d, seen);
+      if(k in v.open) d.open = v.open[k];
+    });
+  },
+  restoreScroll(v){
+    if(!v) return;
+    const app = SV.util.byId("app");
+    const left = SV.util.qs(".split-left", app), right = SV.util.qs(".split-right", app);
+    if(v.hash === location.hash){
+      window.scrollTo(0, v.y);
+      if(left) left.scrollTop = v.left;
+      if(right) right.scrollTop = v.right;
+    } else if(left && SV.viewState.meetingOf(v.hash) && SV.viewState.meetingOf(v.hash) === SV.viewState.meetingOf(location.hash)){
+      // anderer TOP derselben Sitzung: TOP-Liste links bleibt, wo sie war
+      left.scrollTop = v.left;
+    }
+  },
+};
 SV.router = {
   routes: {},
   on(pattern, handler){ SV.router.routes[pattern] = handler; },
   async go(){
+    const viewBefore = SV.viewState.capture();
     SV.timer.clearTick();
     const hash = (location.hash || "#/teams").replace(/^#/, "");
     const [path, qs] = hash.split("?");
@@ -2675,8 +2847,10 @@ SV.router = {
       // Version 1.11.0: ungespeicherte Eingaben wieder einsetzen, Textfelder
       // auf ihren Inhalt vergroessern.
       SV.rte.install(app);
+      SV.viewState.restoreOpen(viewBefore);
       SV.drafts.restore();
       SV.util.installAutoGrow(app);
+      SV.viewState.restoreScroll(viewBefore);
       if(SV.state.scrollTarget){
         const el = document.getElementById(SV.state.scrollTarget);
         if(el) setTimeout(()=>el.scrollIntoView({behavior:"smooth", block:"start"}), 50);
@@ -3985,8 +4159,10 @@ SV.actions.applyAufgabenFilter = function(){
 
 /* ---------- Datensicherung (Export/Import) ---------- */
 SV.views.daten = async function(app){
+  try{ SV.state.teams = await SV.store.listTeams(); }catch(e){}
   app.innerHTML = `
     <h1>${SV.t("daten_h1")}</h1>
+    ${SV.views.cloudCard()}
     <div class="card">
       <h2>${SV.t("backup_h2")}</h2>
       <p class="muted small">${SV.t("backup_desc")}</p>
@@ -4869,6 +5045,655 @@ SV.ui.showHelpTab = function(k){
   if(btn) btn.classList.add("active");
 };
 
+/* ===================== Cloud-Datenbank (Version 1.14.0) =====================
+   Wie in der App "VB Training": Dropbox (empfohlen), OneDrive oder Google
+   Drive als gemeinsamer Speicher, damit mehrere Geraete (MacBook, iPad,
+   Buero-PC ...) dieselben Agenden/Protokolle sehen. Kein eigener Server.
+   - Jeder Datensatz ist eine eigene Datei im App-Ordner des Anbieters:
+       mdb__teams__<id>.json, mdb__agendas__<id>.json, mdb__meetings__<id>.json,
+       mdb__attachments__<id>.json  (+ mdb__meta__deleted.json fuer Loeschungen)
+     Inhalt = der Datensatz genau so, wie er in IndexedDB liegt - Teams mit
+     Passwort bleiben also auch in der Cloud verschluesselt.
+   - Abgleich: Neueres (Feld updatedAt) gewinnt; Anhaenge sind unveraenderlich.
+     Loeschungen ueber "Grabsteine" (Id -> Zeitpunkt).
+   - Aenderungen werden ueber einen Haken in SV.idb.put/delete erkannt und
+     nach ca. 2,5 s hochgeladen; dazu Abgleich beim Oeffnen, bei Rueckkehr in
+     die App, wenn wieder Internet da ist, und alle 15 s (sichtbare App).
+   - Anmeldung: Dropbox/OneDrive per PKCE ohne Geheimschluessel, Google ueber
+     den Token-Ablauf fuer Browser-Apps (kurzlebig).
+   - Einstellungen/Anmeldung/Abgleich-Stand pro Geraet in localStorage
+     (Praefix "mdb-cloud", da sich alle app-laden-Apps einen Speicher teilen). */
+SV.cloud = {
+  STORES: ["teams", "agendas", "meetings", "attachments"],
+  PREFIX: "mdb__",
+  META_DELETED: "mdb__meta__deleted.json",
+  NAMES: { dropbox: "Dropbox", onedrive: "OneDrive", google: "Google Drive" },
+  CS: { busy:false, again:false, kickT:0, status:"", err:"", progress:"", hold:false, pendingRender:false, lastAct:0 },
+  T(de, en){ return SV.i18n.lang==="en" ? en : de; },
+
+  // ---------- Speicher (localStorage) ----------
+  _ls(key, val){
+    if(val === undefined){ try{ return JSON.parse(localStorage.getItem(key) || "null"); }catch(e){ return null; } }
+    try{ if(val === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+  },
+  settings(){
+    const s = SV.cloud._ls("mdb-cloud-settings") || {};
+    s.prov = s.prov || "none"; s.keys = s.keys || {}; s.mode = s.mode || "auto";
+    return s;
+  },
+  saveSettings(s){ SV.cloud._ls("mdb-cloud-settings", s); },
+  auth(){ return SV.cloud._ls("mdb-cloud-auth"); },
+  setAuth(a){ SV.cloud._ls("mdb-cloud-auth", a); },
+  state(){
+    const prov = SV.cloud.settings().prov;
+    let s = SV.cloud._ls("mdb-cloud-state");
+    if(!s || s.prov !== prov){ s = { prov, known:{}, meta:{}, pending:{}, last:0 }; SV.cloud._ls("mdb-cloud-state", s); }
+    s.known = s.known || {}; s.meta = s.meta || {}; s.pending = s.pending || {};
+    return s;
+  },
+  saveState(s){ SV.cloud._ls("mdb-cloud-state", s); },
+  deleted(){ return SV.cloud._ls("mdb-cloud-deleted") || {}; },
+  saveDeleted(d){ SV.cloud._ls("mdb-cloud-deleted", d); },
+  localTeams(){ return SV.cloud._ls("mdb-cloud-local") || {}; },
+  saveLocalTeams(l){ SV.cloud._ls("mdb-cloud-local", l); },
+
+  on(){
+    const st = SV.cloud.settings(), a = SV.cloud.auth();
+    return !!(st.prov !== "none" && a && a.prov === st.prov && SV.cloud.P[st.prov]);
+  },
+  fileName(store, id){ return SV.cloud.PREFIX + store + "__" + id + ".json"; },
+  parseName(name){
+    const m = /^mdb__(teams|agendas|meetings|attachments)__(.+)\.json$/.exec(name);
+    return m ? { store: m[1], id: m[2] } : null;
+  },
+  recUpd(rec){ return (rec && (rec.updatedAt || rec.createdAt)) || ""; },
+  teamOf(store, rec){ return store === "teams" ? rec.id : rec.teamId; },
+
+  // ---------- Haken in der Speicherschicht ----------
+  installHooks(){
+    if(SV.idb._put) return;
+    SV.idb._put = SV.idb.put;
+    SV.idb._delete = SV.idb.delete;
+    SV.idb.put = async function(storeName, obj){
+      const r = await SV.idb._put(storeName, obj);
+      if(SV.cloud.STORES.includes(storeName) && obj && obj.id) SV.cloud.noteChange(storeName, obj.id);
+      return r;
+    };
+    SV.idb.delete = async function(storeName, id){
+      const r = await SV.idb._delete(storeName, id);
+      if(SV.cloud.STORES.includes(storeName)) SV.cloud.noteDelete(storeName, id);
+      return r;
+    };
+  },
+  noteChange(store, id){
+    if(!SV.cloud.on()) return;
+    const s = SV.cloud.state(); s.pending[store + ":" + id] = 1; SV.cloud.saveState(s);
+    SV.cloud.kick();
+  },
+  noteDelete(store, id){
+    const d = SV.cloud.deleted(); d[id] = SV.util.nowIso(); SV.cloud.saveDeleted(d);
+    if(SV.cloud.on()) SV.cloud.kick();
+  },
+  kick(){
+    if(!SV.cloud.on()) return;
+    SV.cloud.updUi();
+    if(SV.cloud.settings().mode === "manual") return;
+    clearTimeout(SV.cloud.CS.kickT);
+    SV.cloud.CS.kickT = setTimeout(()=>SV.cloud.sync(), 2500);
+  },
+  // Alle Datensaetze (ausser "nur auf diesem Geraet") zum Hochladen vormerken
+  async queueAll(onlyTeams){
+    const s = SV.cloud.state(), loc = SV.cloud.localTeams();
+    for(const store of SV.cloud.STORES){
+      const recs = await SV.idb.getAll(store);
+      recs.forEach(r=>{
+        const t = SV.cloud.teamOf(store, r);
+        if(loc[t]) return;
+        if(onlyTeams && !onlyTeams.includes(t)) return;
+        s.pending[store + ":" + r.id] = 1;
+      });
+    }
+    SV.cloud.saveState(s);
+  },
+
+  // ---------- Anbieter-Schnittstellen ----------
+  err(msg, status, auth){ const e = new Error(msg); e.status = status || 0; e.auth = !!auth; return e; },
+  b64url(buf){ const b = new Uint8Array(buf); let s = ""; for(let i=0;i<b.length;i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); },
+  randStr(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return SV.cloud.b64url(a).slice(0, n); },
+  async pkcePair(){ const v = SV.cloud.randStr(64); const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)); return { v, c: SV.cloud.b64url(d) }; },
+  redirectUri(){ return location.origin + location.pathname.replace(/index\.html$/, ""); },
+  qs(o){ return Object.keys(o).filter(k=>o[k]!=null).map(k=>encodeURIComponent(k)+"="+encodeURIComponent(o[k])).join("&"); },
+  strHash(s){ let h = 5381, i = s.length; while(i) h = (h*33) ^ s.charCodeAt(--i); return (h>>>0).toString(36) + ":" + s.length; },
+  async tokenPost(url, params){
+    const r = await fetch(url, { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body: SV.cloud.qs(params) });
+    let j = {}; try{ j = await r.json(); }catch(e){}
+    if(!r.ok) throw SV.cloud.err(SV.cloud.T("Anmeldung: ", "Sign-in: ") + (j.error_description || j.error || r.status), r.status, r.status===400 || r.status===401);
+    return { access: j.access_token, refresh: j.refresh_token || null, exp: Date.now() + (+j.expires_in || 3600)*1000 };
+  },
+  async token(force){
+    const a = SV.cloud.auth();
+    if(!a) throw SV.cloud.err(SV.cloud.T("Nicht verbunden", "Not connected"), 0, true);
+    if(!force && a.access && a.exp - 60000 > Date.now()) return a.access;
+    if(!a.refresh) throw SV.cloud.err(SV.cloud.T("Anmeldung abgelaufen", "Sign-in expired"), 401, true);
+    const t = await SV.cloud.P[a.prov].refresh(a.key, a.refresh);
+    a.access = t.access; a.exp = t.exp; if(t.refresh) a.refresh = t.refresh;
+    SV.cloud.setAuth(a);
+    return a.access;
+  },
+  async cfetch(url, opt, retried){
+    opt = opt || {}; const o = Object.assign({}, opt); o.headers = Object.assign({}, opt.headers || {});
+    o.headers.Authorization = "Bearer " + (await SV.cloud.token(retried));
+    let r;
+    try{ r = await fetch(url, o); }catch(e){ throw SV.cloud.err(SV.cloud.T("Keine Verbindung zum Anbieter", "No connection to the provider"), 0); }
+    if(r.status === 401){ if(!retried) return SV.cloud.cfetch(url, opt, true); throw SV.cloud.err(SV.cloud.T("Anmeldung abgelaufen", "Sign-in expired"), 401, true); }
+    return r;
+  },
+  async okJson(r, what){
+    if(!r.ok){ let t = ""; try{ t = await r.text(); }catch(e){} throw SV.cloud.err((what || "Fehler") + " (" + r.status + ") " + t.slice(0,160), r.status); }
+    const s = await r.text(); return s ? JSON.parse(s) : {};
+  },
+  P: {},
+
+  // ---------- Abgleich ----------
+  isBusy(){
+    const a = document.activeElement;
+    if(a && a.closest && a.closest("#app") && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+    if(Date.now() - SV.cloud.CS.lastAct < 2500) return true;
+    return !!document.querySelector("dialog[open]");
+  },
+  async sync(manual){
+    const CS = SV.cloud.CS, T = SV.cloud.T;
+    if(!SV.cloud.on() || CS.hold) return null;
+    if(CS.busy){ CS.again = true; return null; }
+    if(!navigator.onLine){ CS.status = "offline"; SV.cloud.updUi(); if(manual) SV.ui.toast(T("Keine Internetverbindung", "No internet connection")); return null; }
+    CS.busy = true; CS.err = ""; CS.progress = ""; SV.cloud.updUi();
+    const P = SV.cloud.P[SV.cloud.settings().prov];
+    const s = SV.cloud.state();
+    const res = { down:0, up:0, del:0, teams:false };
+    try{
+      const list = await P.list(), L = {};
+      list.forEach(f=>{ L[f.name] = f; });
+      // 1. Loeschungen der anderen Geraete holen
+      let del = SV.cloud.deleted();
+      const mf = L[SV.cloud.META_DELETED];
+      const fresh = [];
+      if(mf && s.meta.rev !== mf.rev){
+        const mo = JSON.parse(await P.get(SV.cloud.META_DELETED, mf) || "{}");
+        Object.keys(mo).forEach(id=>{ if(!del[id] || del[id] < mo[id]){ del[id] = mo[id]; fresh.push(id); } });
+        SV.cloud.saveDeleted(del);
+        s.meta.rev = mf.rev;
+      }
+      // neue Grabsteine anderer Geraete lokal anwenden (nur wenn der Datensatz nicht neuer ist)
+      for(const store of SV.cloud.STORES){
+        for(const id of fresh){
+          const rec = await SV.idb.get(store, id);
+          if(rec && SV.cloud.recUpd(rec) <= del[id]){
+            await SV.idb._delete(store, id); res.del++;
+            if(store === "teams") res.teams = true;
+            delete s.pending[store + ":" + id];
+          }
+        }
+      }
+      // 2. Geaenderte Dateien holen
+      const names = Object.keys(L).filter(n=>SV.cloud.parseName(n));
+      const toGet = names.filter(n=>{ const k = s.known[n]; return !k || k.rev !== L[n].rev; });
+      for(let i=0;i<toGet.length;i++){
+        const name = toGet[i], f = L[name], pn = SV.cloud.parseName(name);
+        CS.progress = T("lädt ", "loading ") + (i+1) + "/" + toGet.length; SV.cloud.updUi();
+        const rec = JSON.parse(await P.get(name, f));
+        const upd = SV.cloud.recUpd(rec);
+        const tomb = del[pn.id];
+        const loc = await SV.idb.get(pn.store, pn.id);
+        const team = SV.cloud.teamOf(pn.store, rec);
+        const lt = SV.cloud.localTeams();
+        if(lt[team]){ delete lt[team]; SV.cloud.saveLocalTeams(lt); }
+        const pk = pn.store + ":" + pn.id;
+        const canMerge = loc && s.pending[pk] && (pn.store === "agendas" || pn.store === "meetings")
+          && upd !== SV.cloud.recUpd(loc) && SV.store._keyFor(rec.teamId) !== undefined;
+        if(tomb && tomb >= upd){ /* geloescht */ }
+        else if(canMerge){
+          // beide Seiten geaendert: Feld fuer Feld zusammenfuehren
+          try{
+            const lo = await SV.store._decryptRecord(pn.store, loc), ro = await SV.store._decryptRecord(pn.store, rec);
+            const m = SV.merge.obj(lo, ro);
+            m.updatedAt = SV.util.nowIso();
+            await SV.store._writeMerged(pn.store, rec.teamId, m);
+            res.down++; res.merged = (res.merged || 0) + 1;
+          }catch(e){ if(upd > SV.cloud.recUpd(loc)){ await SV.idb._put(pn.store, rec); res.down++; } }
+        }
+        else if(!loc || upd > SV.cloud.recUpd(loc)){
+          await SV.idb._put(pn.store, rec); res.down++;
+          if(pn.store === "teams") res.teams = true;
+          delete s.pending[pk];
+        }
+        s.known[name] = { rev: f.rev, upd };
+      }
+      // 3. Eigene Aenderungen hochladen
+      const loc = SV.cloud.localTeams();
+      const keys = Object.keys(s.pending);
+      for(let i=0;i<keys.length;i++){
+        const [store, id] = [keys[i].slice(0, keys[i].indexOf(":")), keys[i].slice(keys[i].indexOf(":")+1)];
+        const rec = await SV.idb.get(store, id);
+        if(!rec || loc[SV.cloud.teamOf(store, rec)]){ delete s.pending[keys[i]]; continue; }
+        const name = SV.cloud.fileName(store, id), k = s.known[name], upd = SV.cloud.recUpd(rec);
+        if(L[name] && (store === "attachments" || (k && k.upd === upd))){ delete s.pending[keys[i]]; continue; }   // Anhaenge sind unveraenderlich
+        CS.progress = T("sendet ", "sending ") + (i+1) + "/" + keys.length; SV.cloud.updUi();
+        const rev = await P.put(name, JSON.stringify(rec), L[name]);
+        s.known[name] = { rev, upd }; L[name] = L[name] || { name, rev };
+        delete s.pending[keys[i]]; res.up++;
+        if(i % 5 === 4) SV.cloud.saveState(s);
+      }
+      // 4. Geloeschtes auch in der Cloud loeschen
+      for(const name of names){
+        const pn = SV.cloud.parseName(name), t = del[pn.id];
+        if(!t) continue;
+        const local = await SV.idb.get(pn.store, pn.id);
+        const k = s.known[name];
+        if(!local && (!k || t >= (k.upd || ""))){ await P.del(name, L[name]); delete s.known[name]; delete L[name]; }
+      }
+      // 5. Loeschliste hochladen, wenn geaendert
+      const dj = JSON.stringify(del), dh = SV.cloud.strHash(dj);
+      if(!mf || s.meta.hash !== dh){ s.meta.rev = await P.put(SV.cloud.META_DELETED, dj, mf); s.meta.hash = dh; }
+      // Eintraege, die es in der Cloud nicht mehr gibt, vergessen
+      Object.keys(s.known).forEach(n=>{ if(!L[n]) delete s.known[n]; });
+      s.last = Date.now();
+      CS.status = "ok";
+    }catch(e){
+      CS.status = e.auth ? "auth" : "err"; CS.err = e.message || String(e);
+      if(manual || e.auth) SV.ui.toast((e.auth ? T("Cloud: Anmeldung nötig – ", "Cloud: sign-in needed – ") : "Cloud: ") + CS.err, 5000);
+    }
+    SV.cloud.saveState(s);
+    CS.busy = false; CS.progress = ""; SV.cloud.updUi();
+    if(res.down || res.del) await SV.cloud.applied(res);
+    if(CS.again){ CS.again = false; setTimeout(()=>SV.cloud.sync(), 300); }
+    if(manual && CS.status === "ok") SV.ui.toast(T("Abgeglichen", "Synced") + (res.up ? " · " + res.up + T(" gesendet", " sent") : "") + (res.down ? " · " + res.down + T(" empfangen", " received") : ""));
+    return res;
+  },
+  async applied(res){
+    if(res.teams){ try{ SV.state.teams = await SV.store.listTeams(); }catch(e){} }
+    if(SV.state.currentTeamId && !(await SV.idb.get("teams", SV.state.currentTeamId))){ SV.state.currentTeamId = null; }
+    if(SV.cloud.isBusy()){ SV.cloud.CS.pendingRender = true; SV.cloud.showBar(true); }
+    else { SV.cloud.CS.pendingRender = false; SV.cloud.showBar(false); SV.router.go(); }
+    SV.ui.toast(SV.cloud.T("Von einem anderen Gerät: ", "From another device: ") + (res.down + res.del) + SV.cloud.T(" Änderung(en)", " change(s)"), 3500);
+  },
+  showBar(on){
+    const b = SV.util.byId("cloudbar"); if(!b) return;
+    b.textContent = SV.cloud.T("Neue Daten von einem anderen Gerät – hier tippen, um sie anzuzeigen (deine Eingaben bleiben erhalten)", "New data from another device – tap here to show it (your input is kept)");
+    b.style.display = on ? "block" : "none";
+  },
+  applyPending(){
+    if(!SV.cloud.CS.pendingRender) return;
+    SV.cloud.CS.pendingRender = false; SV.cloud.showBar(false); SV.router.go();
+  },
+
+  // ---------- Anzeige ----------
+  line(){
+    const T = SV.cloud.T, st = SV.cloud.settings(), n = SV.cloud.NAMES[st.prov] || "Cloud", CS = SV.cloud.CS;
+    if(!SV.cloud.on()) return n + ": " + T("nicht verbunden", "not connected");
+    if(CS.busy) return n + ": " + T("Abgleich läuft", "syncing") + (CS.progress ? " (" + CS.progress + ")" : " …");
+    if(CS.status === "auth") return n + ": " + T("Anmeldung nötig", "sign-in needed");
+    if(CS.status === "err") return n + ": " + T("Fehler – ", "error – ") + CS.err;
+    if(CS.status === "offline") return n + ": " + T("offline – wird nachgeholt", "offline – will catch up");
+    const s = SV.cloud.state(), t = s.last ? new Date(s.last) : null;
+    const pend = Object.keys(s.pending).length;
+    return n + ": " + (t ? T("abgeglichen ", "synced ") + t.toLocaleTimeString(SV.i18n.lang==="en"?"en-GB":"de-DE", {hour:"2-digit", minute:"2-digit"}) : T("noch nicht abgeglichen", "not synced yet"))
+      + (pend ? " · " + pend + T(" Änderung(en) offen", " change(s) pending") : "")
+      + (st.mode === "manual" ? " · " + T("Abgleich auf Knopfdruck", "manual sync") : "");
+  },
+  updUi(){
+    const el = SV.util.byId("cloudInd"); if(!el) return;
+    const st = SV.cloud.settings(), on = SV.cloud.on(), CS = SV.cloud.CS;
+    el.style.display = st.prov !== "none" ? "inline-block" : "none";
+    const cls = !on ? "warn" : CS.busy ? "busy" : (CS.status==="auth" || CS.status==="err") ? "warn" : CS.status==="offline" ? "off" : "ok";
+    el.className = "cloud-ind " + cls;
+    el.title = SV.cloud.line();
+    const ln = SV.util.byId("cloudLine"); if(ln) ln.textContent = SV.cloud.line();
+  },
+
+  // ---------- Anmelden ----------
+  async connect(prov){
+    const T = SV.cloud.T, st = SV.cloud.settings(), key = (st.keys[prov] || "").trim();
+    if(!key){ SV.ui.toast(T("Bitte zuerst den App-Schlüssel / die Client-ID eintragen", "Please enter the app key / client ID first")); return; }
+    if(!window.crypto || !crypto.subtle){ SV.ui.toast(T("Dieser Browser unterstützt die Anmeldung nicht", "This browser does not support sign-in")); return; }
+    if(SV.drafts.count() && !(await SV.ui.confirm(T("Es gibt noch nicht gespeicherte Eingaben. Für die Anmeldung wird die Seite verlassen – diese Eingaben gehen verloren. Trotzdem fortfahren?", "There is unsaved input. Signing in leaves the page – that input will be lost. Continue anyway?")))) return;
+    const pk = await SV.cloud.pkcePair(), state = SV.cloud.randStr(24);
+    SV.cloud._ls("mdb-auth", { p: prov, v: pk.v, state, key, t: Date.now() });
+    SV.drafts.map = {};
+    location.href = SV.cloud.P[prov].authUrl(key, pk.c, state);
+  },
+  async finish(pend, pl){
+    const T = SV.cloud.T, P = SV.cloud.P[pend.p];
+    let auth;
+    try{
+      if(pl.token) auth = { access: pl.token, refresh: null, exp: Date.now() + (+pl.exp || 3600)*1000 };
+      else auth = await P.exchange(pend.key, pl.code, pend.v);
+    }catch(e){ alert(T("Anmeldung bei ", "Sign-in to ") + SV.cloud.NAMES[pend.p] + T(" fehlgeschlagen: ", " failed: ") + e.message); return; }
+    auth.prov = pend.p; auth.key = pend.key;
+    await SV.cloud.adoptAuth(auth, T("Verbunden mit ", "Connected to ") + SV.cloud.NAMES[pend.p] + ".");
+    SV.cloud._ls("mdb-auth", null);
+  },
+  async adoptAuth(auth, intro){
+    const T = SV.cloud.T;
+    const st = SV.cloud.settings(); st.prov = auth.prov; st.keys[auth.prov] = auth.key; SV.cloud.saveSettings(st);
+    const first = !SV.cloud.state().last;
+    SV.cloud.setAuth(auth);
+    SV.cloud.CS.status = ""; SV.cloud.updUi();
+    try{ await SV.cloud.token(!auth.access); }
+    catch(e){ SV.cloud.setAuth(null); SV.cloud.updUi(); alert(T("Die Anmeldung funktioniert nicht (mehr): ", "The sign-in does not work (any more): ") + e.message); return; }
+    await SV.cloud.offer(intro + " ");
+    SV.ui.toast(T("Abgleich läuft …", "Syncing …"), 3000);
+    const r = await SV.cloud.sync(true);
+    if(r && first){
+      const nl = Object.keys(SV.cloud.localTeams()).length;
+      alert(intro + " " + T("Erster Abgleich: ", "First sync: ") + r.up + T(" Einträge hochgeladen, ", " entries uploaded, ") + r.down + T(" aus der Cloud übernommen.", " taken from the cloud.")
+        + (nl ? " " + nl + T(" Team(s) bleiben nur auf diesem Gerät.", " team(s) stay on this device only.") : "")
+        + (SV.cloud.settings().mode === "manual" ? "" : " " + T("Ab jetzt wird automatisch abgeglichen.", "From now on it syncs automatically.")));
+    }
+    SV.router.go();
+  },
+  // Teams dieses Geraets, die noch nicht in der Cloud sind: welche uebernehmen?
+  async offer(intro, onlyLocal){
+    const T = SV.cloud.T;
+    if(!SV.cloud.on()) return;
+    SV.cloud.CS.hold = true;
+    let L = {};
+    try{ (await SV.cloud.P[SV.cloud.settings().prov].list()).forEach(f=>{ L[f.name] = f; }); }
+    catch(e){ SV.cloud.CS.hold = false; SV.ui.toast("Cloud: " + e.message, 5000); return; }
+    const loc = SV.cloud.localTeams();
+    const teams = (await SV.idb.getAll("teams")).filter(t=> !L[SV.cloud.fileName("teams", t.id)] && (!onlyLocal || loc[t.id]));
+    if(!teams.length){
+      SV.cloud.CS.hold = false;
+      if(onlyLocal) SV.ui.toast(T("Alle Teams sind bereits in der Cloud", "All teams are already in the cloud"));
+      await SV.cloud.queueAll();
+      return;
+    }
+    const chosen = await SV.ui.pickTeams(
+      (intro || "") + T("Auf diesem Gerät gibt es Teams, die noch nicht in der Cloud-Datenbank sind. Welche sollen übernommen werden? Nicht angekreuzte bleiben nur auf diesem Gerät (später über Datensicherung → „Teams in die Cloud übernehmen …“ nachholbar).",
+        "This device has teams that are not in the cloud database yet. Which should be added? Unchecked teams stay on this device only (can be added later via Backup → \"Add teams to the cloud …\")."),
+      teams.map(t=>({ id: t.id, label: t.name + (t.passwordProtected ? " 🔒" : "") })));
+    teams.forEach(t=>{ if(chosen.includes(t.id)) delete loc[t.id]; else loc[t.id] = 1; });
+    SV.cloud.saveLocalTeams(loc);
+    await SV.cloud.queueAll();
+    SV.cloud.CS.hold = false;
+  },
+  codeString(pl){ return "MDB-" + btoa(unescape(encodeURIComponent(JSON.stringify(pl)))); },
+  transferCode(){
+    const a = SV.cloud.auth();
+    return SV.cloud.codeString({ transfer:1, p:a.prov, key:a.key, refresh:a.refresh || null, access: a.refresh ? null : a.access, exp: a.refresh ? 0 : Math.round((a.exp - Date.now())/1000) });
+  },
+  pasteCode(str){
+    const T = SV.cloud.T;
+    let pl;
+    try{ pl = JSON.parse(decodeURIComponent(escape(atob(String(str||"").trim().replace(/^MDB-/, ""))))); }
+    catch(e){ SV.ui.toast(T("Das ist kein gültiger Code", "That is not a valid code")); return; }
+    if(pl.transfer){
+      if(!SV.cloud.P[pl.p]){ SV.ui.toast(T("Unbekannter Anbieter im Code", "Unknown provider in code")); return; }
+      const auth = { prov: pl.p, key: pl.key, refresh: pl.refresh || null, access: pl.access || null, exp: pl.access ? Date.now() + (+pl.exp||0)*1000 : 0 };
+      SV.cloud.adoptAuth(auth, T("Verbunden mit ", "Connected to ") + SV.cloud.NAMES[pl.p] + T(" (Verbindung von einem anderen Gerät übernommen).", " (connection taken over from another device)."));
+      return;
+    }
+    const pend = SV.cloud._ls("mdb-auth");
+    if(!pend || pend.state !== pl.state){ alert(T("Der Code passt nicht zu einer Anmeldung auf diesem Gerät. Bitte hier „Verbinden“ erneut tippen und den neuen Code verwenden.", "The code does not match a sign-in on this device. Please tap \"Connect\" here again and use the new code.")); return; }
+    SV.cloud.finish(pend, pl);
+  },
+  async handleRedirect(){
+    const T = SV.cloud.T;
+    const q = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const state = q.get("state") || hs.get("state"), code = q.get("code"), token = hs.get("access_token"), err = q.get("error") || hs.get("error");
+    if(!state || !(code || token || err)) return false;
+    try{ history.replaceState(null, "", SV.cloud.redirectUri() + "#/daten"); }catch(e){}
+    if(err){ SV.ui.toast(T("Anmeldung abgebrochen: ", "Sign-in cancelled: ") + (q.get("error_description") || hs.get("error_description") || err), 5000); return true; }
+    const pend = SV.cloud._ls("mdb-auth");
+    const pl = { state, code, token, exp: hs.get("expires_in") };
+    if(pend && pend.state === state){ await SV.cloud.finish(pend, pl); return true; }
+    // Anmeldung kam in einem anderen Fenster an (z.B. Home-Bildschirm-App auf dem iPad)
+    SV.cloud._pendingCode = SV.cloud.codeString(pl);
+    return true;
+  },
+  disconnect(){
+    SV.cloud.setAuth(null);
+    SV.cloud._ls("mdb-cloud-state", null);
+    SV.cloud.saveLocalTeams({});
+    SV.cloud.CS.status = ""; SV.cloud.updUi();
+  },
+  loop(){
+    setInterval(()=>{ if(SV.cloud.on() && SV.cloud.settings().mode !== "manual" && !document.hidden && SV.cloud.CS.status !== "auth") SV.cloud.sync(); }, 15000);
+    document.addEventListener("visibilitychange", ()=>{
+      if(!SV.cloud.on() || SV.cloud.settings().mode === "manual") return;
+      if(document.hidden){ if(Object.keys(SV.cloud.state().pending).length) SV.cloud.sync(); }
+      else SV.cloud.sync();
+    });
+    window.addEventListener("online", ()=>{ if(SV.cloud.on() && SV.cloud.settings().mode !== "manual") SV.cloud.sync(); });
+    ["pointerdown","keydown"].forEach(t=> document.addEventListener(t, ()=>{ SV.cloud.CS.lastAct = Date.now(); }, true));
+    // zurueckgehaltene Aenderungen anzeigen, sobald man ein Feld verlaesst
+    document.addEventListener("focusout", ()=>{ setTimeout(()=>{ if(SV.cloud.CS.pendingRender && !SV.cloud.isBusy()) SV.cloud.applyPending(); }, 2800); });
+  },
+  async init(){
+    SV.cloud.installHooks();
+    const handled = await SV.cloud.handleRedirect();
+    SV.cloud.updUi();
+    SV.cloud.loop();
+    if(SV.cloud.on() && SV.cloud.settings().mode !== "manual" && !handled) setTimeout(()=>SV.cloud.sync(), 600);
+    return handled;
+  },
+};
+
+SV.cloud.P.dropbox = {
+  authUrl(key, c, state){ return "https://www.dropbox.com/oauth2/authorize?" + SV.cloud.qs({ client_id:key, response_type:"code", code_challenge:c, code_challenge_method:"S256", token_access_type:"offline", redirect_uri:SV.cloud.redirectUri(), state }); },
+  exchange(key, code, v){ return SV.cloud.tokenPost("https://api.dropboxapi.com/oauth2/token", { code, grant_type:"authorization_code", code_verifier:v, client_id:key, redirect_uri:SV.cloud.redirectUri() }); },
+  refresh(key, rt){ return SV.cloud.tokenPost("https://api.dropboxapi.com/oauth2/token", { grant_type:"refresh_token", refresh_token:rt, client_id:key }); },
+  async rpc(ep, arg){ return SV.cloud.okJson(await SV.cloud.cfetch("https://api.dropboxapi.com/2/" + ep, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(arg) }), "Dropbox"); },
+  async list(){
+    const out = []; let r = await this.rpc("files/list_folder", { path:"", limit:2000 });
+    for(;;){
+      r.entries.forEach(e=>{ if(e[".tag"] === "file") out.push({ name:e.name, rev:e.rev }); });
+      if(!r.has_more) break;
+      r = await this.rpc("files/list_folder/continue", { cursor:r.cursor });
+    }
+    return out;
+  },
+  async get(name){
+    const r = await SV.cloud.cfetch("https://content.dropboxapi.com/2/files/download", { method:"POST", headers:{ "Dropbox-API-Arg": JSON.stringify({ path:"/" + name }) } });
+    if(!r.ok) throw SV.cloud.err("Dropbox: " + SV.cloud.T("Laden fehlgeschlagen", "download failed") + " (" + r.status + ")", r.status);
+    return r.text();
+  },
+  async put(name, text){
+    const j = await SV.cloud.okJson(await SV.cloud.cfetch("https://content.dropboxapi.com/2/files/upload", { method:"POST", headers:{ "Content-Type":"application/octet-stream", "Dropbox-API-Arg": JSON.stringify({ path:"/" + name, mode:"overwrite", mute:true }) }, body: new Blob([text]) }), "Dropbox: " + SV.cloud.T("Hochladen", "upload"));
+    return j.rev;
+  },
+  async del(name){
+    const r = await SV.cloud.cfetch("https://api.dropboxapi.com/2/files/delete_v2", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ path:"/" + name }) });
+    if(!r.ok && r.status !== 409) throw SV.cloud.err("Dropbox: " + SV.cloud.T("Löschen fehlgeschlagen", "delete failed") + " (" + r.status + ")", r.status);
+  },
+};
+SV.cloud.P.onedrive = {
+  G: "https://graph.microsoft.com/v1.0/me/drive/",
+  scope: "Files.ReadWrite.AppFolder offline_access",
+  authUrl(key, c, state){ return "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?" + SV.cloud.qs({ client_id:key, response_type:"code", response_mode:"query", redirect_uri:SV.cloud.redirectUri(), scope:this.scope, code_challenge:c, code_challenge_method:"S256", state }); },
+  exchange(key, code, v){ return SV.cloud.tokenPost("https://login.microsoftonline.com/common/oauth2/v2.0/token", { client_id:key, grant_type:"authorization_code", code, redirect_uri:SV.cloud.redirectUri(), code_verifier:v, scope:this.scope }); },
+  refresh(key, rt){ return SV.cloud.tokenPost("https://login.microsoftonline.com/common/oauth2/v2.0/token", { client_id:key, grant_type:"refresh_token", refresh_token:rt, scope:this.scope }); },
+  async list(){
+    const out = []; let url = this.G + "special/approot/children?$top=999";
+    while(url){
+      const j = await SV.cloud.okJson(await SV.cloud.cfetch(url), "OneDrive");
+      (j.value || []).forEach(x=>{ if(x.file) out.push({ name:x.name, rev:x.cTag || x.eTag, id:x.id, dl:x["@microsoft.graph.downloadUrl"] }); });
+      url = j["@odata.nextLink"] || null;
+    }
+    return out;
+  },
+  async get(name, f){
+    let dl = f && f.dl;
+    if(!dl){ const j = await SV.cloud.okJson(await SV.cloud.cfetch(this.G + "special/approot:/" + encodeURIComponent(name) + "?$select=id,@microsoft.graph.downloadUrl"), "OneDrive"); dl = j["@microsoft.graph.downloadUrl"]; }
+    const r = await fetch(dl); if(!r.ok) throw SV.cloud.err("OneDrive: " + SV.cloud.T("Laden fehlgeschlagen", "download failed") + " (" + r.status + ")", r.status);
+    return r.text();
+  },
+  async put(name, text){
+    const j = await SV.cloud.okJson(await SV.cloud.cfetch(this.G + "special/approot:/" + encodeURIComponent(name) + ":/content", { method:"PUT", headers:{"Content-Type":"text/plain"}, body: new Blob([text]) }), "OneDrive: " + SV.cloud.T("Hochladen", "upload"));
+    return j.cTag || j.eTag;
+  },
+  async del(name, f){
+    const url = f && f.id ? this.G + "items/" + f.id : this.G + "special/approot:/" + encodeURIComponent(name);
+    const r = await SV.cloud.cfetch(url, { method:"DELETE" });
+    if(!r.ok && r.status !== 404) throw SV.cloud.err("OneDrive: " + SV.cloud.T("Löschen fehlgeschlagen", "delete failed") + " (" + r.status + ")", r.status);
+  },
+};
+SV.cloud.P.google = {
+  D: "https://www.googleapis.com/drive/v3/files", U: "https://www.googleapis.com/upload/drive/v3/files",
+  ids: {},
+  authUrl(key, c, state){ return "https://accounts.google.com/o/oauth2/v2/auth?" + SV.cloud.qs({ client_id:key, redirect_uri:SV.cloud.redirectUri(), response_type:"token", scope:"https://www.googleapis.com/auth/drive.appdata", include_granted_scopes:"true", state }); },
+  async refresh(){ throw SV.cloud.err(SV.cloud.T("Google-Anmeldung abgelaufen", "Google sign-in expired"), 401, true); },
+  async list(){
+    const out = []; let tok = null; const self = this; self.ids = {};
+    do{
+      const j = await SV.cloud.okJson(await SV.cloud.cfetch(this.D + "?" + SV.cloud.qs({ spaces:"appDataFolder", pageSize:1000, fields:"nextPageToken,files(id,name,version)", pageToken:tok })), "Google Drive");
+      (j.files || []).forEach(x=>{ const prev = self.ids[x.name]; if(prev && +prev.version > +x.version) return; self.ids[x.name] = x; });
+      tok = j.nextPageToken;
+    }while(tok);
+    Object.keys(self.ids).forEach(n=>{ const x = self.ids[n]; out.push({ name:n, rev:String(x.version), id:x.id }); });
+    return out;
+  },
+  async get(name, f){
+    const id = (f && f.id) || (this.ids[name] && this.ids[name].id);
+    const r = await SV.cloud.cfetch(this.D + "/" + id + "?alt=media");
+    if(!r.ok) throw SV.cloud.err("Google Drive: " + SV.cloud.T("Laden fehlgeschlagen", "download failed") + " (" + r.status + ")", r.status);
+    return r.text();
+  },
+  async put(name, text, f){
+    const id = (f && f.id) || (this.ids[name] && this.ids[name].id), blob = new Blob([text]);
+    let j;
+    if(blob.size > 4500000){
+      const r0 = await SV.cloud.cfetch(id ? this.U + "/" + id + "?uploadType=resumable&fields=id,version" : this.U + "?uploadType=resumable&fields=id,version",
+        { method: id ? "PATCH" : "POST", headers:{ "Content-Type":"application/json; charset=UTF-8", "X-Upload-Content-Type":"application/json" }, body: JSON.stringify(id ? {} : { name, parents:["appDataFolder"] }) });
+      if(!r0.ok) await SV.cloud.okJson(r0, "Google Drive");
+      const loc = r0.headers.get("Location"); if(!loc) throw SV.cloud.err("Google Drive: no upload URL", 0);
+      j = await SV.cloud.okJson(await fetch(loc, { method:"PUT", headers:{"Content-Type":"application/json"}, body: blob }), "Google Drive");
+    } else if(id){
+      j = await SV.cloud.okJson(await SV.cloud.cfetch(this.U + "/" + id + "?uploadType=media&fields=id,version", { method:"PATCH", headers:{"Content-Type":"application/json"}, body: blob }), "Google Drive");
+    } else {
+      const bnd = "mdb" + SV.cloud.randStr(12);
+      const body = new Blob(["--" + bnd + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify({ name, parents:["appDataFolder"] }) + "\r\n--" + bnd + "\r\nContent-Type: application/json\r\n\r\n", blob, "\r\n--" + bnd + "--"]);
+      j = await SV.cloud.okJson(await SV.cloud.cfetch(this.U + "?uploadType=multipart&fields=id,version", { method:"POST", headers:{ "Content-Type":"multipart/related; boundary=" + bnd }, body }), "Google Drive");
+    }
+    this.ids[name] = { id:j.id, version:j.version };
+    return String(j.version);
+  },
+  async del(name, f){
+    const id = (f && f.id) || (this.ids[name] && this.ids[name].id); if(!id) return;
+    const r = await SV.cloud.cfetch(this.D + "/" + id, { method:"DELETE" });
+    if(!r.ok && r.status !== 404) throw SV.cloud.err("Google Drive: " + SV.cloud.T("Löschen fehlgeschlagen", "delete failed") + " (" + r.status + ")", r.status);
+    delete this.ids[name];
+  },
+};
+if(window.__cloudMock) SV.cloud.P.mock = window.__cloudMock;   // nur fuer Tests
+
+/* ---------- Dialog: Teams auswaehlen ---------- */
+SV.ui.pickTeams = function(text, teams){
+  return new Promise(resolve=>{
+    const T = SV.cloud.T;
+    const dlg = document.createElement("dialog");
+    dlg.className = "pick-dlg";
+    dlg.innerHTML = `<div style="padding:16px; max-width:520px;">
+      <h3 style="margin-top:0;">${T("Teams in die Cloud übernehmen", "Add teams to the cloud")}</h3>
+      <p class="small">${SV.util.esc(text)}</p>
+      <div style="max-height:40vh; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:4px 10px; background:#fff;">
+        ${teams.map(t=>`<label style="display:flex; gap:8px; align-items:center; padding:6px 0; color:var(--text); font-size:.92rem;"><input type="checkbox" value="${t.id}" checked style="width:auto;"> ${SV.util.esc(t.label)}</label>`).join("")}
+      </div>
+      <div class="btn-row" style="margin-top:12px; justify-content:flex-end;">
+        <button class="secondary" data-act="none">${T("Keine – nur auf diesem Gerät", "None – this device only")}</button>
+        <button data-act="ok">${T("Angekreuzte übernehmen", "Add checked teams")}</button>
+      </div></div>`;
+    document.body.appendChild(dlg);
+    const done = (ids)=>{ dlg.close(); dlg.remove(); resolve(ids); };
+    dlg.querySelector('[data-act="ok"]').onclick = ()=> done(Array.from(dlg.querySelectorAll("input:checked")).map(i=>i.value));
+    dlg.querySelector('[data-act="none"]').onclick = ()=> done([]);
+    dlg.addEventListener("cancel", (ev)=>{ ev.preventDefault(); });
+    dlg.showModal();
+  });
+};
+
+/* ---------- Einstellungen auf der Seite "Datensicherung" ---------- */
+SV.views.cloudCard = function(){
+  const T = SV.cloud.T, st = SV.cloud.settings(), cur = st.prov, on = SV.cloud.on();
+  const opt = (v, l)=>`<option value="${v}" ${cur===v?"selected":""}>${l}</option>`;
+  let html = `<div class="card" id="cloudCard">
+    <h2>☁︎ ${T("Cloud-Datenbank (mehrere Geräte)", "Cloud database (several devices)")}</h2>
+    <p class="muted small">${T("Mit Dropbox, OneDrive oder Google Drive sehen alle verbundenen Geräte (z. B. MacBook, iPad, Büro-PC) dieselben Agenden und Protokolle und gleichen sich automatisch ab. Ohne Cloud liegen die Daten nur auf diesem Gerät. Die Sicherung per Datei bleibt immer zusätzlich möglich.", "With Dropbox, OneDrive or Google Drive all connected devices (e.g. MacBook, iPad, office PC) see the same agendas and minutes and sync automatically. Without the cloud the data stays on this device only. Backup to a file always remains possible as well.")}</p>
+    <label class="small">${T("Datenbank", "Database")}<br>
+      <select id="cloudProv" onchange="SV.actions.cloudSetProv(this.value)">
+        ${opt("none", T("Nur dieses Gerät", "This device only"))}${opt("dropbox", "Dropbox (" + T("empfohlen", "recommended") + ")")}${opt("onedrive", "OneDrive")}${opt("google", "Google Drive")}
+      </select></label>`;
+  if(SV.cloud._pendingCode){
+    html += `<div class="cloud-status warn" style="margin-top:10px;"><strong>${T("Anmeldung fast fertig", "Sign-in almost done")}</strong><br>${T("Die Anmeldung ist in einem anderen Fenster angekommen als dem, in dem sie gestartet wurde. Code kopieren, zur meetingdb-App zurückkehren und dort hier „Code einfügen …“ tippen.", "The sign-in arrived in a different window than where it started. Copy the code, return to the meetingdb app and use \"Paste code …\" there.")}</div>
+      <textarea readonly style="font-size:12px; min-height:60px; margin-top:6px;" onclick="this.select()">${SV.util.esc(SV.cloud._pendingCode)}</textarea>`;
+  }
+  if(cur === "none"){
+    html += `<div style="margin-top:10px;"><button class="secondary" onclick="SV.actions.cloudShowCode()">${T("Verbindungs-Code eines anderen Geräts einfügen …", "Paste connection code from another device …")}</button></div>
+      <div id="cloudCodeBox" style="display:none; margin-top:6px;"><textarea id="cloudCodeIn" placeholder="MDB-…" style="font-size:12px; min-height:60px;"></textarea>
+      <button style="margin-top:6px;" onclick="SV.cloud.pasteCode(SV.util.byId('cloudCodeIn').value)">${T("Code verwenden", "Use code")}</button></div></div>`;
+    return html;
+  }
+  const keyLbl = cur === "dropbox" ? T("App-Schlüssel (App key)", "App key") : "Client-ID";
+  html += `
+    <div style="margin-top:8px;"><label class="small">${keyLbl}</label>
+      <input type="text" id="cloudKey" value="${SV.util.esc(st.keys[cur] || "")}" autocapitalize="off" spellcheck="false" placeholder="${cur==="dropbox"?"App key":"Client-ID"}" onchange="SV.actions.cloudSetKey(this.value)"></div>
+    <p class="muted small" style="margin:4px 0 0;">${T("Weiterleitungs-Adresse für die Einrichtung beim Anbieter:", "Redirect address for the setup at the provider:")} <code>${SV.util.esc(SV.cloud.redirectUri())}</code> · ${T("Anleitung: ? → Bedienung → „Mehrere Geräte (Cloud)“", "Guide: ? → Usage → \"Several devices (cloud)\"")}</p>
+    <div id="cloudLine" class="cloud-status ${on && SV.cloud.CS.status!=="auth" && SV.cloud.CS.status!=="err" ? "ok" : "warn"}">${SV.util.esc(SV.cloud.line())}</div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button ${on?'class="secondary"':""} onclick="SV.actions.cloudConnect()">${on ? T("Neu anmelden", "Sign in again") : T("Verbinden", "Connect")}</button>
+      ${on ? `<button onclick="SV.cloud.sync(true)">⇅ ${T("Jetzt abgleichen", "Sync now")}</button>` : ""}
+      ${on ? `<button class="secondary" onclick="SV.actions.cloudOfferTeams()">${T("Teams in die Cloud übernehmen …", "Add teams to the cloud …")}</button>` : ""}
+      <button class="secondary" onclick="SV.actions.cloudShowCode()">${T("Code einfügen …", "Paste code …")}</button>
+      ${on ? `<button class="secondary" onclick="SV.actions.cloudShowTransfer()">${T("Verbindung an anderes Gerät weitergeben …", "Pass connection to another device …")}</button>` : ""}
+      ${on ? `<button class="danger" onclick="SV.actions.cloudDisconnect()">${T("Trennen", "Disconnect")}</button>` : ""}
+    </div>
+    <div id="cloudCodeBox" style="display:none; margin-top:6px;"><textarea id="cloudCodeIn" placeholder="MDB-…" style="font-size:12px; min-height:60px;"></textarea>
+      <button style="margin-top:6px;" onclick="SV.cloud.pasteCode(SV.util.byId('cloudCodeIn').value)">${T("Code verwenden", "Use code")}</button></div>
+    <div id="cloudTransferBox" style="display:none; margin-top:6px;"></div>
+    <p class="muted small">${T("Das Gerät meldet sich einmal an und bleibt verbunden", "The device signs in once and stays connected")}${cur==="google" ? T(" (Google: Anmeldung etwa stündlich erneuern).", " (Google: renew sign-in about hourly).") : cur==="onedrive" ? T(" (OneDrive: Anmeldung etwa täglich erneuern).", " (OneDrive: renew sign-in about daily).") : "."}
+      ${T("Kommt die Anmeldung in einem anderen Fenster an (iPad-Home-Bildschirm-App), dort den Code kopieren und hier „Code einfügen“.", "If the sign-in arrives in another window (iPad home-screen app), copy the code there and use \"Paste code\" here.")}</p>
+    <label class="small">${T("Abgleich", "Sync")}<br>
+      <select onchange="SV.actions.cloudSetMode(this.value)">
+        <option value="auto" ${st.mode!=="manual"?"selected":""}>${T("Automatisch (wenige Sekunden nach jeder Änderung, alle 15 s)", "Automatic (a few seconds after each change, every 15 s)")}</option>
+        <option value="manual" ${st.mode==="manual"?"selected":""}>${T("Nur auf Knopfdruck (☁︎ oben oder „Jetzt abgleichen“)", "Manual only (☁︎ at the top or \"Sync now\")")}</option>
+      </select></label>
+    ${Object.keys(SV.cloud.localTeams()).length ? `<p class="muted small">${T("Nur auf diesem Gerät (nicht in der Cloud): ", "Only on this device (not in the cloud): ")}${SV.util.esc((SV.state.teams||[]).filter(t=>SV.cloud.localTeams()[t.id]).map(t=>t.name).join(", "))}</p>` : ""}
+  </div>`;
+  return html;
+};
+SV.actions.cloudSetProv = async function(v){
+  const T = SV.cloud.T, st = SV.cloud.settings();
+  if(v === st.prov) return;
+  if(SV.cloud.on() && !(await SV.ui.confirm(T("Verbindung mit ", "Disconnect from ") + SV.cloud.NAMES[st.prov] + T(" trennen? Die Daten bleiben auf diesem Gerät und in der Cloud.", "? The data stays on this device and in the cloud.")))){ SV.router.go(); return; }
+  if(SV.cloud.on()) SV.cloud.disconnect();
+  st.prov = v; SV.cloud.saveSettings(st); SV.cloud.updUi(); SV.router.go();
+};
+SV.actions.cloudSetKey = function(v){ const st = SV.cloud.settings(); st.keys[st.prov] = (v||"").trim(); SV.cloud.saveSettings(st); };
+SV.actions.cloudSetMode = function(v){ const st = SV.cloud.settings(); st.mode = v === "manual" ? "manual" : "auto"; SV.cloud.saveSettings(st); SV.cloud.updUi(); if(st.mode === "auto") SV.cloud.sync(); };
+SV.actions.cloudConnect = function(){
+  const st = SV.cloud.settings(), k = SV.util.byId("cloudKey");
+  if(k){ st.keys[st.prov] = k.value.trim(); SV.cloud.saveSettings(st); }
+  SV.cloud.connect(st.prov);
+};
+SV.actions.cloudShowCode = function(){ const b = SV.util.byId("cloudCodeBox"); if(b){ b.style.display = "block"; SV.util.byId("cloudCodeIn").focus(); } };
+SV.actions.cloudShowTransfer = function(){
+  const T = SV.cloud.T, b = SV.util.byId("cloudTransferBox"); if(!b) return;
+  const c = SV.cloud.transferCode();
+  b.innerHTML = `<p class="small">${T("Für ein Gerät, auf dem die Anmeldung nicht klappt (z. B. altes iPad): Code kopieren und zum anderen Gerät bringen (AirDrop, Notizen, Nachricht an sich selbst). Dort Datensicherung → Cloud → „Code einfügen …“.", "For a device where sign-in does not work (e.g. old iPad): copy the code and bring it to the other device (AirDrop, notes, message to yourself). There: Backup → Cloud → \"Paste code …\".")}</p>
+    <textarea id="cloudTransferCode" readonly style="font-size:12px; min-height:70px;">${SV.util.esc(c)}</textarea>
+    <div class="cloud-status warn">${T("Der Code ist wie ein Passwort: Wer ihn hat, kann auf die Daten in deinem Cloud-Speicher zugreifen. Nicht weitergeben und nach dem Einfügen löschen.", "The code is like a password: whoever has it can access the data in your cloud storage. Do not share it and delete it after pasting.")}</div>
+    <button style="margin-top:6px;" onclick="(function(){const t=SV.util.byId('cloudTransferCode'); t.select(); try{navigator.clipboard.writeText(t.value).then(()=>SV.ui.toast('OK'),()=>{document.execCommand('copy');});}catch(e){document.execCommand('copy');}})()">${T("Code kopieren", "Copy code")}</button>`;
+  b.style.display = "block";
+};
+SV.actions.cloudOfferTeams = async function(){ await SV.cloud.offer("", true); SV.cloud.sync(true); SV.router.go(); };
+SV.actions.cloudDisconnect = async function(){
+  const T = SV.cloud.T;
+  if(await SV.ui.confirm(T("Verbindung mit ", "Disconnect from ") + SV.cloud.NAMES[SV.cloud.settings().prov] + T(" auf diesem Gerät trennen? Die Daten bleiben auf dem Gerät und in der Cloud.", " on this device? The data stays on the device and in the cloud."))){ SV.cloud.disconnect(); SV.router.go(); }
+};
+SV.actions.cloudIndicator = function(){
+  if(SV.cloud.on() && SV.cloud.CS.status !== "auth") SV.cloud.sync(true);
+  else location.hash = "#/daten";
+};
+
 /* ===================== App-Start / Service Worker ===================== */
 SV.app = {
   swReg: null,
@@ -4897,11 +5722,12 @@ SV.app = {
       });
     }catch(e){ console.warn("SW-Registrierung fehlgeschlagen", e); }
   },
-  init(){
+  async init(){
     SV.i18n.init();
     SV.settings.init();
     SV.editor.installGlobal();
     SV.app.registerSW();
+    await SV.cloud.init();
     SV.router.go();
   },
 };
